@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>yüzNET - Eğitim Yönetim Platformu</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-dark: #070913;
+            --bg-card: rgba(15, 23, 42, 0.75);
+            --bg-card-hover: rgba(30, 41, 59, 0.9);
+            --accent-primary: #6366f1;
+            --accent-secondary: #0ea5e9;
+            --accent-success: #10b981;
+            --accent-warning: #f59e0b;
+            --accent-danger: #ef4444;
+            --accent-pink: #ec4899;
+            --accent-purple: #8b5cf6;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --border: rgba(255, 255, 255, 0.08);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-main); min-height: 100vh; overflow-x: hidden; }
+
+        /* ANIMASYONLAR */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(99, 102, 241, 0.3); }
+            50% { box-shadow: 0 0 35px rgba(236, 72, 153, 0.6); }
+        }
+
+        @keyframes zoomText {
+            0% { transform: scale(0.3); opacity: 0; filter: blur(10px); }
+            50% { transform: scale(1.1); opacity: 1; filter: blur(0px); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* GİRİŞ EKRANI */
+        #login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1000;
+            display: flex; justify-content: center; align-items: center; background: #020617;
+        }
+        #bg-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+        
+        .login-card {
+            position: relative; z-index: 2; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(24px);
+            padding: 40px; border-radius: 24px; border: 1px solid rgba(99, 102, 241, 0.4);
+            width: 100%; max-width: 440px; text-align: center;
+            animation: pulseGlow 6s infinite ease-in-out, fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .login-card h2 { font-size: 36px; margin-bottom: 4px; font-weight: 800; color: #fff; }
+        .login-card p { color: var(--text-sub); font-size: 13px; margin-bottom: 24px; }
+        
+        .input-group { margin-bottom: 16px; text-align: left; }
+        .input-group label { display: block; margin-bottom: 6px; font-size: 11px; color: var(--text-sub); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+        .input-group input, .input-group select {
+            width: 100%; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border);
+            background: rgba(7, 10, 18, 0.85); color: #fff; outline: none; transition: all 0.3s ease; font-size: 14px;
+        }
+        .input-group input:focus, .input-group select:focus { border-color: var(--accent-primary); box-shadow: 0 0 15px rgba(99, 102, 241, 0.5); }
+        
+        .login-btn {
+            width: 100%; padding: 14px; border: none; border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-purple));
+            color: white; font-weight: 700; font-size: 15px; cursor: pointer; transition: all 0.3s ease; margin-top: 8px;
+        }
+        .login-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(99, 102, 241, 0.5); }
+
+        /* INTRO OVERLAY */
+        #intro-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 2000;
+            background: #020617; display: none; justify-content: center; align-items: center; flex-direction: column;
+        }
+        .intro-title {
+            font-size: 72px; font-weight: 900;
+            background: linear-gradient(135deg, #6366f1, #ec4899, #0ea5e9);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            animation: zoomText 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            text-shadow: 0 0 40px rgba(99, 102, 241, 0.6);
+        }
+        .intro-sub { color: var(--text-sub); font-size: 18px; margin-top: 10px; opacity: 0.9; }
+
+        /* MAIN LAYOUT */
+        #app-container { display: none; min-height: 100vh; }
+        .layout { display: flex; min-height: 100vh; }
+        sidebar { width: 260px; background: rgba(6, 9, 17, 0.9); backdrop-filter: blur(20px); border-right: 1px solid var(--border); padding: 24px 16px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+        .brand { display: flex; align-items: center; gap: 12px; font-size: 26px; font-weight: 800; color: #fff; padding: 0 12px 20px 12px; border-bottom: 1px solid var(--border); }
+        .brand span.accent { background: linear-gradient(135deg, #6366f1, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .sidebar-section-title { font-size: 11px; text-transform: uppercase; color: var(--text-sub); font-weight: 700; margin: 16px 12px 6px 12px; letter-spacing: 1px; }
+
+        .nav-item {
+            display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px;
+            color: var(--text-sub); text-decoration: none; cursor: pointer; transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); font-size: 14px; font-weight: 600;
+        }
+        .nav-item:hover { background: rgba(255, 255, 255, 0.05); color: #fff; transform: translateX(4px); }
+        .nav-item.active { background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); color: #fff; box-shadow: 0 4px 20px rgba(99, 102, 241, 0.4); }
+
+        main { flex: 1; padding: 24px 36px; overflow-y: auto; height: 100vh; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        
+        .user-profile { display: flex; align-items: center; gap: 14px; }
+        .user-avatar { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple)); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 16px; box-shadow: 0 4px 15px rgba(236, 72, 153, 0.4); }
+
+        .level-selector { display: flex; gap: 10px; margin-bottom: 16px; }
+        .level-btn { padding: 12px 24px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; color: var(--text-sub); font-weight: 600; cursor: pointer; transition: all 0.3s ease; font-size: 14px; }
+        .level-btn:hover { transform: translateY(-2px); border-color: var(--accent-primary); }
+        .level-btn.active { background: linear-gradient(135deg, var(--accent-primary), var(--accent-purple)); color: #fff; border-color: transparent; box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4); }
+
+        .grade-selector { display: flex; gap: 8px; margin-bottom: 24px; background: var(--bg-card); padding: 8px; border-radius: 14px; border: 1px solid var(--border); }
+        .grade-btn { flex: 1; padding: 10px 14px; background: transparent; border: none; border-radius: 10px; color: var(--text-sub); cursor: pointer; font-weight: 600; transition: all 0.3s ease; text-align: center; font-size: 14px; }
+        .grade-btn.active { background: rgba(99, 102, 241, 0.25); color: #fff; border: 1px solid var(--accent-primary); }
+
+        .dashboard-grid { display: grid; grid-template-columns: 2fr 1.1fr; gap: 24px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 24px; }
+        .stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; display: flex; align-items: center; gap: 16px; transition: all 0.3s ease; backdrop-filter: blur(12px); }
+        .stat-card:hover { transform: translateY(-4px); border-color: rgba(255,255,255,0.2); }
+
+        .courses-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
+        .course-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; transition: all 0.3s ease; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; backdrop-filter: blur(12px); }
+        .course-card:hover { transform: translateY(-6px) scale(1.02); border-color: var(--accent-secondary); box-shadow: 0 12px 30px rgba(14, 165, 233, 0.25); }
+
+        .widget-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; margin-bottom: 22px; backdrop-filter: blur(12px); }
+        .widget-box h3 { font-size: 15px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; color: #fff; }
+
+        /* TAKVİM VE DUYURU BİLEŞENLERİ */
+        .calendar-card { background: rgba(7, 10, 18, 0.6); border-radius: 12px; padding: 14px; border: 1px solid var(--border); text-align: center; }
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: bold; color: var(--accent-secondary); font-size: 14px; }
+        .calendar-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; font-size: 12px; }
+        .calendar-day-name { font-weight: 700; color: var(--text-sub); padding-bottom: 6px; }
+        .calendar-date { padding: 6px; border-radius: 8px; color: #cbd5e1; }
+        .calendar-date.today { background: var(--accent-primary); color: #fff; font-weight: bold; }
+
+        .announcements-list { display: flex; flex-direction: column; gap: 12px; }
+        .announcement-item { background: rgba(7, 10, 18, 0.5); border-left: 3px solid var(--accent-primary); border-radius: 8px; padding: 12px; }
+        .announcement-item h4 { font-size: 13px; color: #fff; margin-bottom: 4px; }
+        .announcement-item p { font-size: 12px; color: var(--text-sub); }
+        .announcement-date { font-size: 10px; color: var(--accent-secondary); font-weight: bold; margin-bottom: 4px; display: block; }
+
+        .topic-select-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 10px; cursor: pointer; transition: all 0.3s ease; display: flex; justify-content: space-between; align-items: center; }
+        .topic-select-card:hover { border-color: var(--accent-purple); background: var(--bg-card-hover); transform: translateX(6px); box-shadow: 0 8px 20px rgba(139, 92, 246, 0.25); }
+
+        .book-container { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 36px; line-height: 1.8; color: #cbd5e1; backdrop-filter: blur(12px); }
+        .book-container h1 { font-size: 26px; color: #fff; margin-bottom: 12px; }
+        .book-container h2 { font-size: 18px; color: var(--accent-secondary); margin: 24px 0 12px 0; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+
+        .study-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 32px; backdrop-filter: blur(12px); }
+        .quiz-option { background: rgba(7, 10, 18, 0.6); border: 1px solid var(--border); padding: 16px 20px; border-radius: 12px; margin-top: 12px; cursor: pointer; transition: all 0.3s ease; font-size: 14px; display: flex; align-items: center; justify-content: space-between; }
+        .quiz-option:hover { background: rgba(99, 102, 241, 0.15); border-color: var(--accent-primary); transform: translateX(6px); }
+        .quiz-option.correct { background: rgba(16, 185, 129, 0.2) !important; border-color: var(--accent-success) !important; color: #a7f3d0; }
+        .quiz-option.wrong { background: rgba(239, 68, 68, 0.2) !important; border-color: var(--accent-danger) !important; color: #fecaca; }
+
+        .page-section { display: none; }
+        .page-section.active { display: block; animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    </style>
+</head>
+<body>
+
+    <!-- YÜZNET INTRO OVERLAY -->
+    <div id="intro-overlay">
+        <div class="intro-title">YÜZNET</div>
+        <div class="intro-sub">Eğitim Platformuna Hoş Geldiniz</div>
+    </div>
+
+    <!-- GİRİŞ EKRANI -->
+    <div id="login-screen">
+        <canvas id="bg-canvas"></canvas>
+        <div class="login-card">
+            <h2>yüz<span style="color:var(--accent-primary)">NET</span></h2>
+            <p>Eğitim Portalı ve Müfredat Takip Sistemi</p>
+            <form id="login-form">
+                <div class="input-group">
+                    <label>Kullanıcı Adı</label>
+                    <input type="text" id="username-input" placeholder="Adınız ve Soyadınız" required>
+                </div>
+                <div class="input-group">
+                    <label>Eğitim Kademesi</label>
+                    <select id="level-select" onchange="updateGradeDropdown()">
+                        <option value="ilkokul">İlkokul (1-4. Sınıf)</option>
+                        <option value="ortaokul" selected>Ortaokul (5-8. Sınıf)</option>
+                        <option value="lise">Lise (9-12. Sınıf)</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Sınıf Seviyesi</label>
+                    <select id="grade-select"></select>
+                </div>
+                <div class="input-group">
+                    <label>Anahtar Kodu</label>
+                    <input type="password" id="key-input" placeholder="Giriş Kodunu Girin (Örn: YUZ2026)" required>
+                </div>
+                <button type="submit" class="login-btn">Sisteme Doğrula ve Giriş Yap</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ANA UYGULAMA -->
+    <div id="app-container">
+        <div class="layout">
+            <sidebar>
+                <div class="brand">
+                    <span>yüz<span class="accent">NET</span></span>
+                </div>
+
+                <div class="sidebar-section-title">Genel</div>
+                <div class="nav-item active" onclick="navigate('dashboard', this)">
+                    <i class="fa-solid fa-chart-pie"></i> Ana Menü Paneli
+                </div>
+                <div class="nav-item" onclick="navigate('books-page', this)">
+                    <i class="fa-solid fa-book-open"></i> Ders İçerikleri
+                </div>
+                <div class="nav-item" onclick="openQuizHub(this)">
+                    <i class="fa-solid fa-pen-to-square"></i> Soru Bankası
+                </div>
+
+                <div style="margin-top: auto;">
+                    <div class="nav-item" onclick="logout()" style="color: var(--accent-danger);">
+                        <i class="fa-solid fa-power-off"></i> Oturumu Kapat
+                    </div>
+                </div>
+            </sidebar>
+
+            <main>
+                <header>
+                    <div style="font-size: 18px; font-weight: 700; color: #fff;">yüzNET Dijital Öğrenme Merkezi</div>
+                    <div class="user-profile">
+                        <div class="user-avatar" id="avatar-letters">--</div>
+                        <div>
+                            <div style="font-weight: 600; font-size: 14px;" id="user-display-name">Kullanıcı</div>
+                            <div style="font-size: 12px; color: var(--text-sub);" id="user-grade-display">7. Sınıf</div>
+                        </div>
+                    </div>
+                </header>
+
+                <!-- 1. ZENGİNLEŞTİRİLMİŞ DASHBOARD / ANA MENÜ -->
+                <div id="dashboard" class="page-section active">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div style="background: rgba(99, 102, 241, 0.2); color: var(--accent-primary); width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size: 18px;">
+                                <i class="fa-solid fa-check"></i>
+                            </div>
+                            <div><h4 id="stat-solved" style="font-size: 18px;">0</h4><p style="font-size: 12px; color: var(--text-sub);">Tamamlanan Soru</p></div>
+                        </div>
+                        <div class="stat-card">
+                            <div style="background: rgba(16, 185, 129, 0.2); color: var(--accent-success); width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size: 18px;">
+                                <i class="fa-solid fa-percent"></i>
+                            </div>
+                            <div><h4 id="stat-accuracy" style="font-size: 18px;">%0</h4><p style="font-size: 12px; color: var(--text-sub);">Başarı Oranı</p></div>
+                        </div>
+                        <div class="stat-card">
+                            <div style="background: rgba(245, 158, 11, 0.2); color: var(--accent-warning); width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size: 18px;">
+                                <i class="fa-solid fa-star"></i>
+                            </div>
+                            <div><h4 id="stat-points" style="font-size: 18px;">0</h4><p style="font-size: 12px; color: var(--text-sub);">Toplam Puan</p></div>
+                        </div>
+                        <div class="stat-card">
+                            <div style="background: rgba(236, 72, 153, 0.2); color: var(--accent-pink); width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size: 18px;">
+                                <i class="fa-solid fa-graduation-cap"></i>
+                            </div>
+                            <div><h4 id="dash-grade-text" style="font-size: 18px;">7. Sınıf</h4><p style="font-size: 12px; color: var(--text-sub);">Kayıtlı Seviye</p></div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-grid">
+                        <div>
+                            <div class="widget-box">
+                                <h3><i class="fa-solid fa-book" style="color:var(--accent-secondary)"></i> Aktif Kademe Dersleri</h3>
+                                <div class="courses-grid" id="dash-quick-books"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <!-- TAKVİM WIDGETI -->
+                            <div class="widget-box">
+                                <h3><i class="fa-solid fa-calendar-days" style="color:var(--accent-pink)"></i> Ders Takvimi</h3>
+                                <div class="calendar-card">
+                                    <div class="calendar-header">
+                                        <span>Ağustos 2026</span>
+                                        <i class="fa-solid fa-calendar"></i>
+                                    </div>
+                                    <div class="calendar-days">
+                                        <div class="calendar-day-name">Pzt</div>
+                                        <div class="calendar-day-name">Sal</div>
+                                        <div class="calendar-day-name">Çar</div>
+                                        <div class="calendar-day-name">Per</div>
+                                        <div class="calendar-day-name">Cum</div>
+                                        <div class="calendar-day-name">Cmt</div>
+                                        <div class="calendar-day-name">Paz</div>
+                                        <div class="calendar-date">24</div>
+                                        <div class="calendar-date">25</div>
+                                        <div class="calendar-date today">26</div>
+                                        <div class="calendar-date">27</div>
+                                        <div class="calendar-date">28</div>
+                                        <div class="calendar-date">29</div>
+                                        <div class="calendar-date">30</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- DUYURULAR WIDGETI -->
+                            <div class="widget-box">
+                                <h3><i class="fa-solid fa-bullhorn" style="color:var(--accent-warning)"></i> Duyurular & Hatırlatmalar</h3>
+                                <div class="announcements-list">
+                                    <div class="announcement-item">
+                                        <span class="announcement-date">26 Ağustos 2026</span>
+                                        <h4>Yeni Ünite Soruları Eklendi</h4>
+                                        <p>Ortaokul ve Lise Soru Bankası müfredat güncellemeleri tamamlandı.</p>
+                                    </div>
+                                    <div class="announcement-item" style="border-left-color: var(--accent-success);">
+                                        <span class="announcement-date">28 Ağustos 2026</span>
+                                        <h4>Haftalık Online Deneme Sınavı</h4>
+                                        <p>Cuma günü saat 19.00'da genel değerlendirme denemesi yapılacaktır.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. DERS KADEMELERİ -->
+                <div id="books-page" class="page-section">
+                    <h2 style="margin-bottom: 16px; font-size: 20px;">Kademe Seçimi</h2>
+                    <div class="level-selector">
+                        <button class="level-btn" id="lvl-ilkokul" onclick="switchLevel('ilkokul')">İlkokul</button>
+                        <button class="level-btn active" id="lvl-ortaokul" onclick="switchLevel('ortaokul')">Ortaokul</button>
+                        <button class="level-btn" id="lvl-lise" onclick="switchLevel('lise')">Lise</button>
+                    </div>
+
+                    <div class="grade-selector" id="grade-buttons-container"></div>
+                    <h3 style="margin-bottom: 16px; font-size: 16px; color: var(--text-sub);" id="selected-grade-title">Ders İndeksi</h3>
+                    <div class="courses-grid" id="books-container"></div>
+                </div>
+
+                <!-- 3. KONU SEÇİM EKRANI -->
+                <div id="topics-select-page" class="page-section">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+                        <div>
+                            <h2 style="font-size: 20px; color: #fff;" id="topics-subject-title">Ünite İçeriği</h2>
+                            <p style="color: var(--text-sub); font-size: 13px;">Görüntülemek istediğiniz konuyu seçiniz:</p>
+                        </div>
+                        <button class="login-btn" style="width:auto; padding:8px 18px; font-size:13px;" onclick="navigate('books-page', null)">Geri Dön</button>
+                    </div>
+                    <div id="topics-list-container"></div>
+                </div>
+
+                <!-- 4. İÇERİK OKUMA EKRANI -->
+                <div id="book-reader-page" class="page-section">
+                    <div class="book-container">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+                            <button class="login-btn" style="width:auto; padding:8px 16px; font-size:12px; background:#1e293b;" onclick="navigate('topics-select-page', null)">Ünite Listesi</button>
+                        </div>
+                        <div id="book-content-area"></div>
+                    </div>
+                </div>
+
+                <!-- 5. SORU BANKASI MERKEZİ -->
+                <div id="quiz-hub-page" class="page-section">
+                    <h2 style="font-size: 22px; color: #fff; margin-bottom: 8px;">Soru Bankası Seçim Paneli</h2>
+                    <p style="color: var(--text-sub); font-size: 14px; margin-bottom: 24px;">Test çözmek istediğiniz dersi ve üniteyi seçin:</p>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+                        <div class="widget-box">
+                            <h3><i class="fa-solid fa-book-bookmark" style="color:var(--accent-primary)"></i> 1. Dersi Seçin</h3>
+                            <div id="quiz-subject-select-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+                        </div>
+                        <div class="widget-box">
+                            <h3><i class="fa-solid fa-list-check" style="color:var(--accent-secondary)"></i> 2. Üniteyi Seçin</h3>
+                            <div id="quiz-unit-select-list" style="display:flex; flex-direction:column; gap:10px;">
+                                <p style="font-size:13px; color:var(--text-sub);">Lütfen soldan bir ders seçin.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. TEST VE SORU EKRANI -->
+                <div id="study-page" class="page-section">
+                    <div class="study-box">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+                            <h2 style="color: #fff; font-size: 20px;" id="study-subject-title">Soru Pratiği</h2>
+                            <button class="login-btn" style="width:auto; padding:8px 18px; font-size:13px;" onclick="navigate('quiz-hub-page', null)">Ünite Değiştir</button>
+                        </div>
+
+                        <div id="quiz-body" style="margin-top: 16px;">
+                            <p style="font-size: 16px; font-weight: 600; margin-bottom: 16px; color: #fff;" id="quiz-question-text">Soru yükleniyor...</p>
+                            <div id="quiz-options-container"></div>
+                        </div>
+
+                        <div style="margin-top: 20px; display: flex; justify-content: space-between; align-items: center;">
+                            <div id="quiz-feedback" style="font-weight: 600; font-size: 14px;"></div>
+                            <span id="auto-next-text" style="font-size:12px; color:var(--text-sub); display:none;"><i class="fa-solid fa-circle-notch fa-spin"></i> Yeni soruya geçiliyor...</span>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script>
+        /* CANVAS BACKGROUND */
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const colors = ['#6366f1', '#0ea5e9', '#ec4899', '#8b5cf6', '#10b981'];
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2.5 + 0.5;
+                this.speedX = (Math.random() - 0.5) * 1.2;
+                this.speedY = (Math.random() - 0.5) * 1.2;
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.alpha = Math.random() * 0.5 + 0.2;
+            }
+            update() {
+                this.x += this.speedX; this.y += this.speedY;
+                if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+            }
+            draw() {
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+        for (let i = 0; i < 65; i++) particles.push(new Particle());
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => { p.update(); p.draw(); });
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        /* DÜZELTİLMİŞ KADEMELERE GÖRE DERS LİSTESİ */
+        const curriculum = {
+            ilkokul: { grades: [1, 2, 3, 4], subjects: ['Matematik', 'Türkçe', 'Hayat Bilgisi', 'Fen Bilimleri'] },
+            ortaokul: { grades: [5, 6, 7, 8], subjects: ['Matematik', 'Fen Bilimleri', 'Türkçe', 'Sosyal Bilgiler', 'İngilizce', 'Din Kültürü ve Ahlak Bilgisi'] },
+            lise: { grades: [9, 10, 11, 12], subjects: ['Matematik', 'Fizik', 'Kimya', 'Biyoloji', 'Tarih', 'Coğrafya', 'Türk Dili ve Edebiyatı', 'Felsefe'] }
+        };
+
+        const subjectTopicsData = {
+            'Matematik': [
+                { id: 'm1', title: '1. Ünite: Sayılar ve İşlemler' },
+                { id: 'm2', title: '2. Ünite: Cebirsel İfadeler ve Denklemler' },
+                { id: 'm3', title: '3. Ünite: Geometri ve Ölçme' }
+            ],
+            'Fen Bilimleri': [
+                { id: 'fb1', title: '1. Ünite: Güneş Sistemi ve Ötesi' },
+                { id: 'fb2', title: '2. Ünite: Hücre ve Bölünmeler' },
+                { id: 'fb3', title: '3. Ünite: Kuvvet ve Enerji' },
+                { id: 'fb4', title: '4. Ünite: Saf Madde ve Karışımlar' }
+            ],
+            'Sosyal Bilgiler': [
+                { id: 'sb1', title: '1. Ünite: Birey ve Toplum' },
+                { id: 'sb2', title: '2. Ünite: Kültür ve Miras' },
+                { id: 'sb3', title: '3. Ünite: İnsanlar, Yerler ve Çevreler' }
+            ],
+            'Fizik': [
+                { id: 'f1', title: '1. Ünite: Fizik Bilimine Giriş ve Vektörler' },
+                { id: 'f2', title: '2. Ünite: Hareket ve Kuvvet' }
+            ],
+            'Kimya': [
+                { id: 'k1', title: '1. Ünite: Kimya Bilimi' },
+                { id: 'k2', title: '2. Ünite: Atom ve Periyodik Sistem' }
+            ],
+            'Tarih': [
+                { id: 't1', title: '1. Ünite: Tarih ve Zaman' },
+                { id: 't2', title: '2. Ünite: İlk ve Orta Çağlarda Türk Dünyası' }
+            ]
+        };
+
+        const icons = {
+            'Matematik': 'fa-calculator', 'Fizik': 'fa-atom', 'Kimya': 'fa-flask',
+            'Biyoloji': 'fa-dna', 'Tarih': 'fa-landmark', 'Coğrafya': 'fa-earth-americas',
+            'Türk Dili ve Edebiyatı': 'fa-feather', 'Felsefe': 'fa-brain', 'Türkçe': 'fa-align-left',
+            'Fen Bilimleri': 'fa-seedling', 'Sosyal Bilgiler': 'fa-compass', 'İngilizce': 'fa-language', 'Hayat Bilgisi': 'fa-sun'
+        };
+
+        let currentLevel = 'ortaokul';
+        let currentGrade = 7;
+        let selectedQuizSubject = 'Matematik';
+        let selectedQuizUnit = '1. Ünite: Sayılar ve İşlemler';
+
+        let totalSolved = 0;
+        let correctAnswers = 0;
+        let userPoints = 0;
+        let currentQuestion = null;
+
+        function updateGradeDropdown() {
+            const lvl = document.getElementById('level-select').value;
+            const gradeSelect = document.getElementById('grade-select');
+            gradeSelect.innerHTML = '';
+            curriculum[lvl].grades.forEach(g => { gradeSelect.innerHTML += `<option value="${g}">${g}. Sınıf</option>`; });
+        }
+        updateGradeDropdown();
+
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const username = document.getElementById('username-input').value.trim();
+            const keyInput = document.getElementById('key-input').value.trim();
+            currentLevel = document.getElementById('level-select').value;
+            currentGrade = parseInt(document.getElementById('grade-select').value);
+
+            if (keyInput === "") {
+                alert("Lütfen bir Anahtar Kodu girin!");
+                return;
+            }
+
+            document.getElementById('user-display-name').innerText = username;
+            document.getElementById('user-grade-display').innerText = `${currentGrade}. Sınıf`;
+            document.getElementById('dash-grade-text').innerText = `${currentGrade}. Sınıf`;
+            document.getElementById('avatar-letters').innerText = username.substring(0,2).toUpperCase();
+
+            document.getElementById('login-screen').style.display = 'none';
+            const intro = document.getElementById('intro-overlay');
+            intro.style.display = 'flex';
+
+            setTimeout(() => {
+                intro.style.display = 'none';
+                document.getElementById('app-container').style.display = 'block';
+                switchLevel(currentLevel, currentGrade);
+            }, 1400);
+        });
+
+        function logout() {
+            document.getElementById('app-container').style.display = 'none';
+            document.getElementById('login-screen').style.display = 'flex';
+        }
+
+        function navigate(pageId, element) {
+            document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            
+            const targetPage = document.getElementById(pageId);
+            targetPage.classList.add('active');
+            if(element) element.classList.add('active');
+        }
+
+        function switchLevel(levelKey, selectGrade = null) {
+            currentLevel = levelKey;
+            document.querySelectorAll('.level-btn').forEach(b => b.classList.remove('active'));
+            const btn = document.getElementById(`lvl-${levelKey}`);
+            if(btn) btn.classList.add('active');
+
+            const grades = curriculum[levelKey].grades;
+            const container = document.getElementById('grade-buttons-container');
+            container.innerHTML = '';
+            const activeGrade = selectGrade || grades[0];
+            
+            grades.forEach(g => {
+                const isActive = g === activeGrade ? 'active' : '';
+                container.innerHTML += `<button class="grade-btn ${isActive}" onclick="loadGradeBooks(${g}, this)">${g}. Sınıf</button>`;
+            });
+            loadGradeBooks(activeGrade);
+        }
+
+        function loadGradeBooks(grade, btn = null) {
+            currentGrade = grade;
+            if(btn) {
+                document.querySelectorAll('.grade-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            }
+            document.getElementById('selected-grade-title').innerText = `${grade}. Sınıf Müfredatı`;
+            const container = document.getElementById('books-container');
+            const quickContainer = document.getElementById('dash-quick-books');
+            
+            container.innerHTML = '';
+            if(quickContainer) quickContainer.innerHTML = '';
+
+            const subjects = curriculum[currentLevel].subjects;
+
+            subjects.forEach(sub => {
+                const html = `
+                    <div class="course-card" onclick="openSubjectTopics('${sub}')">
+                        <div>
+                            <div class="course-icon" style="background: rgba(99, 102, 241, 0.2); color: var(--accent-primary); width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; margin-bottom:10px;">
+                                <i class="fa-solid ${icons[sub] || 'fa-book'}"></i>
+                            </div>
+                            <h3 style="font-size: 15px; margin-bottom: 4px; color:#fff;">${sub}</h3>
+                            <p style="font-size: 12px; color: var(--text-sub);">${grade}. Sınıf İçeriği</p>
+                        </div>
+                        <div style="font-size: 12px; color: var(--accent-secondary); font-weight: 600; margin-top: 14px;">İncele →</div>
+                    </div>
+                `;
+                container.innerHTML += html;
+                if(quickContainer) quickContainer.innerHTML += html;
+            });
+        }
+
+        function openSubjectTopics(subjectName) {
+            document.getElementById('topics-subject-title').innerText = `${currentGrade}. Sınıf ${subjectName} Üniteleri`;
+            const container = document.getElementById('topics-list-container');
+            container.innerHTML = '';
+
+            const topics = subjectTopicsData[subjectName] || [
+                { id: '1', title: '1. Ünite: Temel Ders Konuları' },
+                { id: '2', title: '2. Ünite: Uygulama ve Kavramlar' }
+            ];
+
+            topics.forEach(top => {
+                container.innerHTML += `
+                    <div class="topic-select-card" onclick="readTopicContent('${subjectName}', '${top.title}')">
+                        <div><h4 style="font-size: 15px; color: #fff;">${top.title}</h4></div>
+                        <i class="fa-solid fa-chevron-right" style="color: var(--accent-primary); font-size: 14px;"></i>
+                    </div>
+                `;
+            });
+
+            navigate('topics-select-page', null);
+        }
+
+        function readTopicContent(subjectName, title) {
+            document.getElementById('book-content-area').innerHTML = `
+                <h1>${subjectName} - ${title}</h1>
+                <h2>Konu Özeti ve Detayları</h2>
+                <p>Bu ünite ${currentGrade}. Sınıf ${subjectName} müfredatı doğrultusunda hazırlanmış temel bilgileri içermektedir.</p>
+            `;
+            navigate('book-reader-page', null);
+        }
+
+        function openQuizHub(navElement) {
+            navigate('quiz-hub-page', navElement);
+            const list = document.getElementById('quiz-subject-select-list');
+            list.innerHTML = '';
+
+            const subjects = curriculum[currentLevel].subjects;
+            subjects.forEach(sub => {
+                list.innerHTML += `
+                    <div class="topic-select-card" onclick="selectQuizSubject('${sub}')">
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            <i class="fa-solid ${icons[sub] || 'fa-book'}" style="color:var(--accent-secondary)"></i>
+                            <span style="font-weight:600; font-size:14px; color:#fff;">${sub}</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right" style="color:var(--text-sub); font-size:12px;"></i>
+                    </div>
+                `;
+            });
+            selectQuizSubject(subjects[0]);
+        }
+
+        function selectQuizSubject(sub) {
+            selectedQuizSubject = sub;
+            const container = document.getElementById('quiz-unit-select-list');
+            container.innerHTML = '';
+
+            const units = subjectTopicsData[sub] || [{ title: '1. Genel Ünite' }];
+            units.forEach(u => {
+                container.innerHTML += `
+                    <div class="topic-select-card" onclick="startQuiz('${sub}', '${u.title}')">
+                        <span style="font-size:14px; color:#fff;">${u.title}</span>
+                        <button class="login-btn" style="width:auto; padding:6px 14px; font-size:12px; margin:0;">Testi Başlat</button>
+                    </div>
+                `;
+            });
+        }
+
+        function startQuiz(sub, unitTitle) {
+            selectedQuizSubject = sub;
+            selectedQuizUnit = unitTitle;
+            document.getElementById('study-subject-title').innerText = `${sub} - ${unitTitle}`;
+            navigate('study-page', null);
+            generateAndRenderQuestion();
+        }
+
+        /* SORU ÜRETİCİSİ VE OTOMATİK GEÇİŞ */
+        function generateAndRenderQuestion() {
+            const num1 = Math.floor(Math.random() * 30) + 10;
+            const num2 = Math.floor(Math.random() * 15) + 2;
+
+            const questionTemplates = [
+                {
+                    q: `${selectedQuizSubject} dersi ${selectedQuizUnit} konusunda; ${num1} ile ${num2} sayılarının çarpımı kaçtır?`,
+                    ans: num1 * num2
+                },
+                {
+                    q: `${num1} sayısı, ${num2} sayısının kaç katından ${num1 % num2} fazladır?`,
+                    ans: Math.floor(num1 / num2)
+                }
+            ];
+
+            const chosen = questionTemplates[Math.floor(Math.random() * questionTemplates.length)];
+            const correctVal = chosen.ans;
+
+            let options = [
+                correctVal,
+                correctVal + 4,
+                correctVal - 2 > 0 ? correctVal - 2 : correctVal + 6,
+                correctVal + 10
+            ];
+
+            let correctIndex = Math.floor(Math.random() * 4);
+            const temp = options[0];
+            options[0] = options[correctIndex];
+            options[correctIndex] = temp;
+
+            currentQuestion = {
+                q: chosen.q,
+                options: options,
+                correct: correctIndex
+            };
+
+            document.getElementById('quiz-question-text').innerText = currentQuestion.q;
+            document.getElementById('quiz-feedback').innerText = '';
+            document.getElementById('auto-next-text').style.display = 'none';
+
+            const container = document.getElementById('quiz-options-container');
+            container.innerHTML = '';
+
+            currentQuestion.options.forEach((opt, idx) => {
+                container.innerHTML += `
+                    <div class="quiz-option" onclick="checkAnswer(${idx}, this)">
+                        <span><b>${String.fromCharCode(65 + idx)})</b> ${opt}</span>
+                    </div>
+                `;
+            });
+        }
+
+        function checkAnswer(idx, element) {
+            const options = document.querySelectorAll('.quiz-option');
+            options.forEach(o => o.style.pointerEvents = 'none');
+            totalSolved++;
+
+            if(idx === currentQuestion.correct) {
+                element.classList.add('correct');
+                document.getElementById('quiz-feedback').style.color = 'var(--accent-success)';
+                document.getElementById('quiz-feedback').innerText = 'Doğru Cevap!';
+                correctAnswers++;
+                userPoints += 10;
+            } else {
+                element.classList.add('wrong');
+                options[currentQuestion.correct].classList.add('correct');
+                document.getElementById('quiz-feedback').style.color = 'var(--accent-danger)';
+                document.getElementById('quiz-feedback').innerText = 'Yanlış Cevap!';
+            }
+
+            document.getElementById('stat-solved').innerText = totalSolved;
+            document.getElementById('stat-points').innerText = userPoints;
+            const acc = Math.round((correctAnswers / totalSolved) * 100);
+            document.getElementById('stat-accuracy').innerText = `%${acc}`;
+
+            document.getElementById('auto-next-text').style.display = 'inline-block';
+
+            // Otomatik olarak 1.2 saniye içinde yeni soruya geçer
+            setTimeout(() => {
+                generateAndRenderQuestion();
+            }, 1200);
+        }
+    </script>
+</body>
+</html>
